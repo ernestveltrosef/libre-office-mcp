@@ -88,6 +88,11 @@ async def calc_write_table(
             "{'Revenue': '#,##0.00', 'Growth': '0.0%', 'Date': 'yyyy-mm-dd'}."
         ),
     ] = None,
+    locale: Annotated[
+        str | None,
+        Field(description="Display locale for column formats, e.g. fr-FR, en-US or de-DE. "
+              "Defaults to the container locale. Format codes use canonical en-US syntax."),
+    ] = None,
     autofilter: Annotated[bool, Field(description="Add filter drop-downs to the header.")] = False,
     freeze_header: Annotated[
         bool, Field(description="Freeze everything down to the header row so it stays visible.")
@@ -100,7 +105,7 @@ async def calc_write_table(
     .csv file only the cell text is stored, so styling and filters have no effect.)"""
     return await edit(
         path, "calc.write_table", headers=headers, rows=rows, sheet=sheet, start_cell=start_cell,
-        header_style=header_style, autofit=autofit, column_formats=column_formats,
+        header_style=header_style, autofit=autofit, column_formats=column_formats, locale=locale,
         autofilter=autofilter, freeze_header=freeze_header, parse_text=parse_text,
     )  # fmt: skip
 

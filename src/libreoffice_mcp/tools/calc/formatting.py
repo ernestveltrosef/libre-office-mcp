@@ -45,6 +45,11 @@ async def calc_format_range(
             "'dd/mm/yyyy hh:mm', '$#,##0.00', '[$EUR] #,##0.00', '@' (text), 'General'."
         ),
     ] = None,
+    locale: Annotated[
+        str | None,
+        Field(description="Display locale, e.g. fr-FR, en-US or de-DE. "
+              "Defaults to the container locale. Format codes use canonical en-US syntax."),
+    ] = None,
     h_align: HAlign | None = None,
     v_align: VAlign | None = None,
     wrap_text: bool | None = None,
@@ -63,7 +68,7 @@ async def calc_format_range(
         path, "calc.format_range", range=range, sheet=sheet, font_name=font_name,
         font_size=font_size, bold=bold, italic=italic, underline=underline,
         strikethrough=strikethrough, font_color=font_color, background=background,
-        number_format=number_format, h_align=h_align, v_align=v_align, wrap_text=wrap_text,
+        number_format=number_format, locale=locale, h_align=h_align, v_align=v_align, wrap_text=wrap_text,
         rotation=rotation, cell_style=cell_style,
     )  # fmt: skip
 

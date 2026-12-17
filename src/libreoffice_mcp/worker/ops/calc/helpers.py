@@ -11,6 +11,7 @@ Vocabulary used throughout:
 from __future__ import annotations
 
 import functools
+import os
 import re
 from collections.abc import Callable
 from typing import Any
@@ -345,31 +346,106 @@ def color_value(value: str) -> int:
     return parse_color(value)
 
 
-def number_format_key(s: Session, code: str) -> int:
-    """Key for a number-format code such as ``0.00`` or ``yyyy-mm-dd`` (created if new).
 
-    Codes are interpreted in the en-US locale so the AI can rely on one syntax whatever
-    language the host runs in.
+def format_locale(locale_code: str | None = None) -> Any:
+    """Resolve an explicit locale or the container's default locale.
+
+    Priority: explicit argument, LIBREOFFICE_MCP_LOCALE,
+    LC_ALL, LANG, then en-US.
     """
+    raw = (
+        locale_code
+        or os.environ.get("LIBREOFFICE_MCP_LOCALE")
+        or os.environ.get("LC_ALL")
+        or os.environ.get("LANG")
+        or "en-US"
+    )
+
+    raw = raw.strip().split("@", 1)[0].split(".", 1)[0]
+
+    if raw.casefold() in {"c", "posix"}:
+        raw = "en-US"
+
+    parts = raw.replace("_", "-").split("-")
+
+    if (
+        len(parts) not in (1, 2)
+        or not 2 <= len(parts[0]) <= 3
+        or not parts[0].isalpha()
+        or (
+            len(parts) == 2
+            and not (
+                (len(parts[1]) == 2 and parts[1].isalpha())
+                or (len(parts[1]) == 3 and parts[1].isdigit())
+            )
+        )
+    ):
+        raise OpError(
+            f"Invalid locale {raw!r}. "
+            "Use a locale such as 'fr-FR', 'en-US' or 'de-DE'."
+        )
+
     locale = uno.createUnoStruct("com.sun.star.lang.Locale")
-    locale.Language, locale.Country = "en", "US"
+    locale.Language = parts[0].lower()
+    locale.Country = parts[1].upper() if len(parts) == 2 else ""
+    locale.Variant = ""
+    return locale
+
+
+def number_format_key(
+    s: Session, code: str, locale_code: str | None = None
+) -> int:
+    """Apply a canonical en-US format in the requested display locale."""
     formats = s.doc.getNumberFormats()
-    key = formats.queryKey(code, locale, False)
+    source_locale = format_locale("en-US")
+    target_locale = format_locale(locale_code)
+
+    if code.strip().casefold() == "general":
+        return formats.getStandardIndex(target_locale)
+
+    # Find or create the canonical format once in the document.
+    key = formats.queryKey(code, source_locale, False)
+
     if key == -1:
         try:
-            key = formats.addNew(code, locale)
+            key = formats.addNew(code, source_locale)
         except Exception as exc:
             raise OpError(
-                f"Invalid number format {code!r}. Examples: '0.00', '#,##0', '0%', "
-                "'yyyy-mm-dd', '$#,##0.00', '0.0E+00', '@' (text)."
+                f"Invalid number format {code!r}. Examples: '0.00', "
+                "'#,##0', '0%', 'yyyy-mm-dd', '$#,##0.00', '@'."
             ) from exc
-    return key
+
+    # No conversion is needed for en-US.
+    if (
+        target_locale.Language == source_locale.Language
+        and target_locale.Country == source_locale.Country
+    ):
+        return key
+
+    # Ask LibreOffice for the equivalent format in the target locale.
+    try:
+        target_key = formats.getFormatForLocale(key, target_locale)
+
+        # The API returns the original key when conversion is unsuccessful.
+        if target_key == key:
+            target_key = formats.addNewConverted(
+                code, source_locale, target_locale
+            )
+
+        return target_key
+
+    except Exception as exc:
+        raise OpError(
+            f"Could not convert number format {code!r} "
+            f"to {target_locale.Language}-{target_locale.Country}."
+        ) from exc
 
 
-def standard_format_key(s: Session, kind: int) -> int:
-    """Built-in format key for a ``com.sun.star.util.NumberFormat`` type (e.g. 1024 = boolean)."""
-    locale = uno.createUnoStruct("com.sun.star.lang.Locale")
-    locale.Language, locale.Country = "en", "US"
+def standard_format_key(
+    s: Session, kind: int, locale_code: str | None = None
+) -> int:
+    """Built-in format key for the requested locale."""
+    locale = format_locale(locale_code)
     return s.doc.getNumberFormats().getStandardFormat(kind, locale)
 
 

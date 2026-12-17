@@ -1296,6 +1296,7 @@ borders and calc_set_column_width for widths.
 | `font_color` | string |  |  |
 | `background` | string |  | Fill colour '#RRGGBB' or a name; 'none' removes the fill. |
 | `number_format` | string |  | Number format code: '0.00', '#,##0', '0%', '0.0%', 'yyyy-mm-dd', 'dd/mm/yyyy hh:mm', '$#,##0.00', '[$EUR] #,##0.00', '@' (text), 'General'. |
+| `locale` | string |  | Display locale (e.g. `fr-FR`, `en-US`, `de-DE`). Defaults to the container locale. Format codes use canonical `en-US` syntax. |
 | `h_align` | `left` \| `center` \| `right` \| `justify` |  |  |
 | `v_align` | `top` \| `middle` \| `bottom` |  |  |
 | `wrap_text` | boolean |  |  |
@@ -1758,6 +1759,7 @@ most efficient way to build a spreadsheet; follow with calc_add_chart for a char
 | `header_style` | boolean |  | Make the header row bold with a light background and a border. Default: `True`. |
 | `autofit` | boolean |  | Fit column widths to the content. Default: `True`. |
 | `column_formats` | object |  | Number formats per column, keyed by header text or column letter, e.g. {'Revenue': '#,##0.00', 'Growth': '0.0%', 'Date': 'yyyy-mm-dd'}. |
+| `locale` | string |  | Display locale for column formats. Defaults to the container locale. Format codes use canonical `en-US` syntax. |
 | `autofilter` | boolean |  | Add filter drop-downs to the header. Default: `False`. |
 | `freeze_header` | boolean |  | Freeze everything down to the header row so it stays visible. Default: `False`. |
 | `parse_text` | boolean |  | If true, strings are interpreted as if typed into the cell: '12' becomes a number, '2024-01-31' a date (shown as typed), '50%' a percentage. Default false: strings stay text, so IDs like '007' keep their zeros. To write dates, either use this option or a formula such as '=DATE(2024;1;31)' plus a date number format. Default: `False`. |

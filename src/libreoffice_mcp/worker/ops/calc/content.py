@@ -243,6 +243,7 @@ def write_table(
     header_style: bool = True,
     autofit: bool = True,
     column_formats: dict[str, str] | None = None,
+    locale: str | None = None,
     autofilter: bool = False,
     freeze_header: bool = False,
     parse_text: bool = False,
@@ -273,7 +274,7 @@ def write_table(
         )
         _bottom_border(header)
     if column_formats:
-        _apply_column_formats(s, sh, col, row, headers, len(rows), column_formats)
+        _apply_column_formats(s, sh, col, row, headers, len(rows), column_formats, locale)
     if autofit:
         h.range_of(sh, (col, row, last_col, row)).getColumns().OptimalWidth = True
     if autofilter:
@@ -299,7 +300,8 @@ def _bottom_border(rng: Any) -> None:
 
 
 def _apply_column_formats(
-    s: Session, sheet: Any, col: int, row: int, headers: list[str], n_rows: int, formats: dict
+    s: Session, sheet: Any, col: int, row: int, headers: list[str],
+    n_rows: int, formats: dict, locale: str | None = None
 ) -> None:
     if n_rows == 0:
         return
@@ -316,7 +318,7 @@ def _apply_column_formats(
                     f"column_formats key {key!r} is neither a header ({', '.join(headers)}) "
                     "nor a column letter inside the table."
                 ) from None
-        h.range_of(sheet, (c, row + 1, c, row + n_rows)).NumberFormat = h.number_format_key(s, code)
+        h.range_of(sheet, (c, row + 1, c, row + n_rows)).NumberFormat = h.number_format_key(s, code, locale)
 
 
 # -- clear / fill / copy -------------------------------------------------------

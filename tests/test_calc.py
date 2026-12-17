@@ -178,8 +178,8 @@ async def test_get_range_default_is_used_range_and_pages(book: Book):
 
 async def test_get_range_formatted_shows_display_text(book: Book):
     await book.do("calc.set_range_values", data=[[0.256, 1234.5]])
-    await book.do("calc.format_range", range="A1", number_format="0.0%")
-    await book.do("calc.format_range", range="B1", number_format="#,##0.00")
+    await book.do("calc.format_range", range="A1", number_format="0.0%", locale="en-US")
+    await book.do("calc.format_range", range="B1", number_format="#,##0.00", locale="en-US")
     info = await book.read("calc.get_range", range="A1:B1", formatted=True)
     assert info["formatted"] == [["25.6%", "1,234.50"]] and info["values"] == [[0.256, 1234.5]]
 
@@ -538,6 +538,7 @@ async def test_format_range_applies_and_get_cell_info_reports(book: Book):
         "calc.format_range", range="A1:B1", font_name="Arial", font_size=14, bold=True,
         italic=True, underline=True, font_color="#FF0000", background="#FFFF00",
         number_format="#,##0.00", h_align="center", v_align="middle", wrap_text=True,
+        locale="en-US",
     )  # fmt: skip
     assert "NumberFormat" in result["applied"]
     info = await book.read("calc.get_cell_info", cell="A1")
@@ -555,7 +556,7 @@ async def test_format_range_applies_and_get_cell_info_reports(book: Book):
 
 async def test_format_range_whole_column_and_cell_style(book: Book):
     await book.do("calc.set_range_values", data=[[1], [2]])
-    await book.do("calc.format_range", range="A:A", number_format="0.00")
+    await book.do("calc.format_range", range="A:A", number_format="0.00", locale="en-US")
     assert (await book.read("calc.get_cell_info", cell="A2"))["displayed"] == "2.00"
     await book.do("calc.format_range", range="A1", cell_style="Heading 1")
     assert (await book.read("calc.get_cell_info", cell="A1"))["cell_style"] == "Heading 1"
@@ -565,7 +566,7 @@ async def test_format_range_errors(book: Book):
     with pytest.raises(OfficeError, match="Nothing to do"):
         await book.do("calc.format_range", range="A1")
     with pytest.raises(OfficeError, match="Invalid number format"):
-        await book.do("calc.format_range", range="A1", number_format="0.0[[x")
+        await book.do("calc.format_range", range="A1", number_format="0.0[[x", locale="en-US")
     with pytest.raises(OfficeError, match="Invalid colour"):
         await book.do("calc.format_range", range="A1", font_color="pinkish")
     with pytest.raises(OfficeError, match="No cell style"):
@@ -574,8 +575,8 @@ async def test_format_range_errors(book: Book):
 
 async def test_dates_and_percent_number_formats(book: Book):
     await book.do("calc.set_range_values", data=[["2024-03-05", 0.5]], parse_text=True)
-    await book.do("calc.format_range", range="A1", number_format="dd/mm/yyyy")
-    await book.do("calc.format_range", range="B1", number_format="0%")
+    await book.do("calc.format_range", range="A1", number_format="dd/mm/yyyy", locale="en-US")
+    await book.do("calc.format_range", range="B1", number_format="0%", locale="en-US")
     info = await book.read("calc.get_range", range="A1:B1", formatted=True)
     assert info["formatted"] == [["05/03/2024", "50%"]]
 
@@ -986,3 +987,60 @@ async def test_long_formula_columns_are_exact_even_when_rows_differ(book: Book):
     assert values[700] == "7000!" and values[701] == 3
     forms = await book.read("calc.get_range", range="C700:C703", include_formulas=True)
     assert forms["formulas"]["C703"] == "=A703+B703"
+
+
+
+async def test_format_range_locale_fr_fr(book: Book):
+    await book.do("calc.set_range_values", data=[[1234.56]])
+    await book.do(
+        "calc.format_range",
+        range="A1",
+        number_format="#,##0.00",
+        locale="fr-FR",
+    )
+
+    info = await book.read("calc.get_cell_info", cell="A1")
+    displayed = info["displayed"].replace("\u00a0", " ").replace("\u202f", " ")
+    assert displayed == "1 234,56"
+
+
+async def test_write_table_locale_fr_fr(book: Book):
+    await book.do(
+        "calc.write_table",
+        headers=["Revenue"],
+        rows=[[1234.56]],
+        column_formats={"Revenue": "#,##0.00"},
+        locale="fr-FR",
+        autofit=False,
+    )
+
+    info = await book.read("calc.get_cell_info", cell="A2")
+    displayed = info["displayed"].replace("\u00a0", " ").replace("\u202f", " ")
+    assert displayed == "1 234,56"
+
+async def test_format_range_uses_environment_locale_by_default(book: Book):
+    await book.do("calc.set_range_values", data=[[1234.56]])
+    await book.do(
+        "calc.format_range",
+        range="A1",
+        number_format="#,##0.00",
+    )
+
+    info = await book.read("calc.get_cell_info", cell="A1")
+    displayed = info["displayed"].replace("\u00a0", " ").replace("\u202f", " ")
+
+    assert displayed == "1 234,56"
+
+
+async def test_format_range_explicit_locale_overrides_environment(book: Book):
+    await book.do("calc.set_range_values", data=[[1234.56]])
+    await book.do(
+        "calc.format_range",
+        range="A1",
+        number_format="#,##0.00",
+        locale="en-US",
+    )
+
+    info = await book.read("calc.get_cell_info", cell="A1")
+
+    assert info["displayed"] == "1,234.56"

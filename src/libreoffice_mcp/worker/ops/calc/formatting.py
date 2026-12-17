@@ -33,6 +33,7 @@ def format_range(
     font_color: str | None = None,
     background: str | None = None,
     number_format: str | None = None,
+    locale: str | None = None,
     h_align: str | None = None,
     v_align: str | None = None,
     wrap_text: bool | None = None,
@@ -65,7 +66,7 @@ def format_range(
             values["CellBackColor"] = h.color_value(background)
             values["IsCellBackgroundTransparent"] = False
     if number_format is not None:
-        values["NumberFormat"] = h.number_format_key(s, number_format)
+        values["NumberFormat"] = h.number_format_key(s, number_format, locale)
     if h_align is not None:
         values["HoriJustify"] = h.h_align(h_align)
     if v_align is not None:
